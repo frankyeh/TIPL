@@ -180,6 +180,11 @@ bool command(image_type& data,std::string cmd,std::string param1)
         upper_threshold(data,std::stof(param1));
         return true;
     }
+    if(cmd == "upper_percentile_threshold")
+    {
+        upper_percentile_threshold(data,std::stof(param1));
+        return true;
+    }
 
     if(cmd == "threshold")
     {

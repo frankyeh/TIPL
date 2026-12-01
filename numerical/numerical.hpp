@@ -1,6 +1,8 @@
 #ifndef NUMERICAL_HPP
 #define NUMERICAL_HPP
 
+#include <algorithm>
+#include <vector>
 #include "../mt.hpp"
 #include "../utility/pixel_index.hpp"
 #ifdef __CUDACC__
@@ -888,6 +890,27 @@ upper_threshold(T& I,V value)
 {
     serial_or_ranged_size(I.size(),[&](size_t from,size_t to)
                           {upper_threshold(I.begin()+from,I.begin()+to,value);});
+}
+
+template<typename T>
+inline std::enable_if_t<memory_location<T>::at != CUDA, void>
+upper_percentile_threshold(T& I,float percentile)
+{
+    if(I.empty() || percentile <= 0.0f || percentile >= 100.0f)
+        return;
+    using value_type = typename T::value_type;
+    std::vector<value_type> buf;
+    buf.reserve(I.size());
+    for(const auto& v : I)
+        if(v > value_type(0))
+            buf.push_back(v);
+    if(buf.empty())
+        buf.assign(I.begin(),I.end());
+    size_t idx = static_cast<size_t>(static_cast<double>(buf.size()) * (static_cast<double>(percentile) / 100.0));
+    if(idx >= buf.size())
+        idx = buf.size() - 1;
+    std::nth_element(buf.begin(),buf.begin() + idx,buf.end());
+    upper_threshold(I,buf[idx]);
 }
 
 template<typename T,typename V>
