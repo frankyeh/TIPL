@@ -1,8 +1,6 @@
 #ifndef NUMERICAL_HPP
 #define NUMERICAL_HPP
 
-#include <algorithm>
-#include <vector>
 #include "../mt.hpp"
 #include "../utility/pixel_index.hpp"
 #ifdef __CUDACC__
@@ -896,21 +894,13 @@ template<typename T>
 inline std::enable_if_t<memory_location<T>::at != CUDA, void>
 upper_percentile_threshold(T& I,float percentile)
 {
-    if(I.empty() || percentile <= 0.0f || percentile >= 100.0f)
-        return;
-    using value_type = typename T::value_type;
-    std::vector<value_type> buf;
-    buf.reserve(I.size());
-    for(const auto& v : I)
-        if(v > value_type(0))
-            buf.push_back(v);
+    std::vector<typename T::value_type> buf;
+    std::copy_if(I.begin(),I.end(),std::back_inserter(buf),[](auto v){return v > 0;});
     if(buf.empty())
-        buf.assign(I.begin(),I.end());
-    size_t idx = static_cast<size_t>(static_cast<double>(buf.size()) * (static_cast<double>(percentile) / 100.0));
-    if(idx >= buf.size())
-        idx = buf.size() - 1;
-    std::nth_element(buf.begin(),buf.begin() + idx,buf.end());
-    upper_threshold(I,buf[idx]);
+        return;
+    auto pos = buf.begin()+std::min<size_t>(buf.size()*percentile/100.0f,buf.size()-1);
+    std::nth_element(buf.begin(),pos,buf.end());
+    upper_threshold(I,*pos);
 }
 
 template<typename T,typename V>
