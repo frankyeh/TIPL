@@ -124,7 +124,7 @@ __HOST__ void par_for(T from,T to,Func&& f,int thread_count)
 
     size_t n = to - from;
     par_for_guard guard;
-    thread_count = std::clamp(thread_count, 1, int(n));
+    thread_count = int(std::clamp<size_t>(thread_count, 1, n)); // clamp in size_t: int(n) overflows beyond 2^31 elements
     if(!guard.is_root)
         thread_count = 1;
 
