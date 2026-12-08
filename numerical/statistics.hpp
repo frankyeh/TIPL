@@ -411,7 +411,8 @@ __INLINE__ double root_mean_suqare_error(input_iterator from,input_iterator to,i
 template<typename input_iterator>
 __INLINE__ double variance(input_iterator from,input_iterator to,double mean)
 {
-    return std::max(0.0,mean_square(from,to)-mean*mean);
+    double var = mean_square(from,to)-mean*mean; // no std::max: this also runs in cuda kernels (cdm gradient)
+    return var > 0.0 ? var : 0.0;
 }
 template<typename T>
 inline double variance(const T& data,double m)
