@@ -241,8 +241,12 @@ __INLINE__ void for_each_neighbors(const pixel_index<2>& index,const shape<2>& g
 {
     int fx = (index.x() > range) ? index.x() - range:0;
     int fy = (index.y() > range) ? index.y() - range:0;
-    int tx = std::min<int>(index.x() + range,int(geo.width())-1);
-    int ty = std::min<int>(index.y() + range,int(geo.height())-1);
+    int tx = index.x() + range;
+    if(tx > int(geo.width())-1)
+        tx = int(geo.width())-1;
+    int ty = index.y() + range;
+    if(ty > int(geo.height())-1)
+        ty = int(geo.height())-1;
     int w = int(geo.width());
     int y_index = fy*w+fx;
     int64_t radius2 = int64_t(range)*range;
@@ -267,9 +271,15 @@ __INLINE__ void for_each_neighbors(const pixel_index<3>& index,const shape<3>& g
     int fx = (index.x() > range) ? index.x() - range:0;
     int fy = (index.y() > range) ? index.y() - range:0;
     int fz = (index.z() > range) ? index.z() - range:0;
-    int tx = std::min<int>(index.x() + range,int(geo.width())-1);
-    int ty = std::min<int>(index.y() + range,int(geo.height())-1);
-    int tz = std::min<int>(index.z() + range,int(geo.depth())-1);
+    int tx = index.x() + range;
+    if(tx > int(geo.width())-1)
+        tx = int(geo.width())-1;
+    int ty = index.y() + range;
+    if(ty > int(geo.height())-1)
+        ty = int(geo.height())-1;
+    int tz = index.z() + range;
+    if(tz > int(geo.depth())-1)
+        tz = int(geo.depth())-1;
     int64_t z_index = int64_t((fz*int64_t(geo.height())+fy)*int64_t(geo.width())+fx);
     int64_t radius2 = int64_t(range)*range;
     for (int z = fz;z <= tz;++z,z_index += wh)

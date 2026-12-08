@@ -522,10 +522,18 @@ struct cubic<1>{
         dx3 = dx2*dx;
         int64_t x_shift[4];
         int64_t max_x = geo[0] - 1;
-        x_shift[1] = std::min<int64_t>(ix,max_x);
-        x_shift[0] = std::max<int64_t>(0,ix-1);
-        x_shift[2] = std::min<int64_t>(ix+1,max_x);
-        x_shift[3] = std::min<int64_t>(ix+2,max_x);
+        x_shift[1] = ix;
+        if(x_shift[1] > max_x)
+            x_shift[1] = max_x;
+        x_shift[0] = ix-1;
+        if(x_shift[0] < 0)
+            x_shift[0] = 0;
+        x_shift[2] = ix+1;
+        if(x_shift[2] > max_x)
+            x_shift[2] = max_x;
+        x_shift[3] = ix+2;
+        if(x_shift[3] > max_x)
+            x_shift[3] = max_x;
         for(int i = 0; i <= 3; ++i)
             dindex[i] = x_shift[i];
         return true;
@@ -591,16 +599,32 @@ struct cubic<2>{
         int64_t max_y = wh - w;
 
         int64_t x_shift[4],y_shift[4];
-        x_shift[1] = std::min<int64_t>(ix,max_x);
-        x_shift[0] = std::max<int64_t>(0,ix-1);
-        x_shift[2] = std::min<int64_t>(ix+1,max_x);
-        x_shift[3] = std::min<int64_t>(ix+2,max_x);
+        x_shift[1] = ix;
+        if(x_shift[1] > max_x)
+            x_shift[1] = max_x;
+        x_shift[0] = ix-1;
+        if(x_shift[0] < 0)
+            x_shift[0] = 0;
+        x_shift[2] = ix+1;
+        if(x_shift[2] > max_x)
+            x_shift[2] = max_x;
+        x_shift[3] = ix+2;
+        if(x_shift[3] > max_x)
+            x_shift[3] = max_x;
 
         int64_t y_base = iy * w;
-        y_shift[1] = std::min<int64_t>(y_base,max_y);
-        y_shift[0] = std::max<int64_t>(0,y_shift[1]-w);
-        y_shift[2] = std::min<int64_t>(y_shift[1]+w,max_y);
-        y_shift[3] = std::min<int64_t>(y_shift[1]+(w << 1),max_y);
+        y_shift[1] = y_base;
+        if(y_shift[1] > max_y)
+            y_shift[1] = max_y;
+        y_shift[0] = y_shift[1]-w;
+        if(y_shift[0] < 0)
+            y_shift[0] = 0;
+        y_shift[2] = y_shift[1]+w;
+        if(y_shift[2] > max_y)
+            y_shift[2] = max_y;
+        y_shift[3] = y_shift[1]+(w << 1);
+        if(y_shift[3] > max_y)
+            y_shift[3] = max_y;
 
         for(int i = 0, index = 0; i <= 3; ++i)
             for(int j = 0; j <= 3; ++j, ++index)
@@ -677,22 +701,46 @@ struct cubic<3>{
         int64_t max_z = sz - wh;
 
         int64_t x_shift[4],y_shift[4],z_shift[4];
-        x_shift[1] = std::min<int64_t>(ix,max_x);
-        x_shift[0] = std::max<int64_t>(0,ix-1);
-        x_shift[2] = std::min<int64_t>(ix+1,max_x);
-        x_shift[3] = std::min<int64_t>(ix+2,max_x);
+        x_shift[1] = ix;
+        if(x_shift[1] > max_x)
+            x_shift[1] = max_x;
+        x_shift[0] = ix-1;
+        if(x_shift[0] < 0)
+            x_shift[0] = 0;
+        x_shift[2] = ix+1;
+        if(x_shift[2] > max_x)
+            x_shift[2] = max_x;
+        x_shift[3] = ix+2;
+        if(x_shift[3] > max_x)
+            x_shift[3] = max_x;
 
         int64_t y_base = iy * w;
-        y_shift[1] = std::min<int64_t>(y_base,max_y);
-        y_shift[0] = std::max<int64_t>(0,y_shift[1]-w);
-        y_shift[2] = std::min<int64_t>(y_shift[1]+w,max_y);
-        y_shift[3] = std::min<int64_t>(y_shift[1]+(w << 1),max_y);
+        y_shift[1] = y_base;
+        if(y_shift[1] > max_y)
+            y_shift[1] = max_y;
+        y_shift[0] = y_shift[1]-w;
+        if(y_shift[0] < 0)
+            y_shift[0] = 0;
+        y_shift[2] = y_shift[1]+w;
+        if(y_shift[2] > max_y)
+            y_shift[2] = max_y;
+        y_shift[3] = y_shift[1]+(w << 1);
+        if(y_shift[3] > max_y)
+            y_shift[3] = max_y;
 
         int64_t z_base = iz * wh;
-        z_shift[1] = std::min<int64_t>(z_base,max_z);
-        z_shift[0] = std::max<int64_t>(0,z_shift[1]-wh);
-        z_shift[2] = std::min<int64_t>(z_shift[1]+wh,max_z);
-        z_shift[3] = std::min<int64_t>(z_shift[1]+(wh << 1),max_z);
+        z_shift[1] = z_base;
+        if(z_shift[1] > max_z)
+            z_shift[1] = max_z;
+        z_shift[0] = z_shift[1]-wh;
+        if(z_shift[0] < 0)
+            z_shift[0] = 0;
+        z_shift[2] = z_shift[1]+wh;
+        if(z_shift[2] > max_z)
+            z_shift[2] = max_z;
+        z_shift[3] = z_shift[1]+(wh << 1);
+        if(z_shift[3] > max_z)
+            z_shift[3] = max_z;
 
         for(int i = 0, index = 0; i <= 3; ++i)
             for(int j = 0; j <= 3; ++j)
