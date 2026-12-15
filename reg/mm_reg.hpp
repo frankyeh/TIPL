@@ -384,10 +384,11 @@ public:
         f2t_dis.clear();
         t2f_dis.clear();
 
-        if(skip_nonlinear)
+        if(skip_nonlinear) // zero displacement: the mapping follows the linear transform
         {
             f2t_dis.resize(Its);
             t2f_dis.resize(Its);
+            compute_mapping_from_displacement();
             return;
         }
 
