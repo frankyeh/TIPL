@@ -164,6 +164,8 @@ __HOST__ void par_for(T from,T to,Func&& f,int thread_count)
             workers.emplace_back(run, i);
 
         run(0);
+        for (auto& t : workers)
+            t.join();
     }
     else
     {
@@ -203,11 +205,9 @@ __HOST__ void par_for(T from,T to,Func&& f,int thread_count)
             workers.emplace_back(run, i);
 
         run(0);
+        for (auto& t : workers)
+            t.join();
     }
-
-    for (auto& t : workers)
-        t.join();
-
 }
 
 template <par_for_type type = dynamic, typename T, typename Func,
