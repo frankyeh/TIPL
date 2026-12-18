@@ -487,6 +487,23 @@ public:
         if constexpr(dimension == 3)
             scaling[2] = 1;
     }
+    // 3D: the rigid part of an affine, the rotation nearest its linear part M (polar decomposition by SVD: M = U'SV, R = U'V),
+    // with the center kept at the same location (R t' = M t)
+    void to_rigid(void)
+    {
+        value_type M[9],U[9],s[3],V[9],R[9];
+        rotation_scaling_affine_matrix(rotation,scaling,affine,M,tipl::vdim<3>());
+        std::copy_n(M,9,V);
+        tipl::mat::svd(V,U,s,tipl::dim<3,3>());
+        tipl::mat::transpose(U,tipl::dim<3,3>());
+        tipl::mat::product(U,V,R,tipl::dim<3,3>(),tipl::dim<3,3>());
+        rotation_matrix_to_angles(R,rotation,tipl::vdim<3>());
+        tipl::mat::transpose(R,tipl::dim<3,3>());
+        auto t = tipl::vector<3,value_type>(translocation).rotate(M).rotate(R);
+        std::copy(t.begin(),t.end(),translocation);
+        std::fill_n(scaling,3,value_type(1));
+        std::fill_n(affine,3,value_type(0));
+    }
     value_type operator[](unsigned int i) const { return data_[i]; }
     value_type& operator[](unsigned int i) { return data_[i]; }
     const value_type* begin(void) const { return data_; }
