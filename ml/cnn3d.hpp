@@ -833,6 +833,18 @@ public:
 public:
     network() : layer(1,1) {}
     network(int in_c,int out_c) : layer(in_c,out_c) {}
+    network(const std::string& structure,int in_c) : layer(in_c,in_c)
+    {
+        for(const auto& line : tipl::split_by_line_breaks(structure))
+            for(const auto& token : tipl::split(line,'+','(',')'))
+            {
+                auto t = tipl::trim_space(token);
+                if(!t.empty())
+                    append_layer(t,layers.empty() ? in_c : layers.back()->out_channels_);
+            }
+        if(!layers.empty())
+            out_channels_ = layers.back()->out_channels_;
+    }
 
     std::vector<std::pair<float*,size_t>> parameters() override
     {
