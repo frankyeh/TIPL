@@ -217,6 +217,33 @@ bool command(image_type& data,tipl::vector<3>& vs,tipl::matrix<4,4>& T,bool& is_
 
     if(cmd == "equation")
         return equation<out>(data,param1,error_msg);
+    auto parse_op = [](const std::string& s) -> char
+    {
+        static constexpr const char* names[6] = {"flip_x","flip_y","flip_z","swap_xy","swap_yz","swap_xz"};
+        const auto it = std::find(std::begin(names),std::end(names),s);
+        return it == std::end(names) ? char(-1) : char(it-std::begin(names));
+    };
+    if(const char op = parse_op(cmd);op >= 3)
+    {
+        const int a = op == 4 ? 1 : 0,b = op == 3 ? 1 : 2;
+        tipl::flip(data,op);
+        std::swap(vs[a],vs[b]);
+        tipl::io::rescale_srow_vs(T,vs);
+        return true;
+    }
+    if(tipl::begins_with(cmd,"header_"))
+        if(const char op = parse_op(cmd.substr(7));op >= 0)
+        {
+            int dim[3] = {int(data.width()),int(data.height()),int(data.depth())};
+            tipl::io::flip_swap_header(op,dim,vs.begin(),T.begin());
+            tipl::flip(data,op);
+            return true;
+        }
+    if(cmd == "reset_srow")
+    {
+        tipl::io::initial_nifti_srow(T,data.shape(),vs);
+        return true;
+    }
     if(command(data,cmd,param1))
         return true;
     if(cmd == "set_transformation")
@@ -268,84 +295,6 @@ bool command(image_type& data,tipl::vector<3>& vs,tipl::matrix<4,4>& T,bool& is_
                                  0.0f,0.0f,0.0f,1.0f});
         return true;
     }
-    if(cmd == "header_flip_x")
-    {
-        T[3] += T[0]*float(data.width()-1);
-        T[7] += T[4]*float(data.width()-1);
-        T[11] += T[8]*float(data.width()-1);
-        T[0] = -T[0];
-        T[4] = -T[4];
-        T[8] = -T[8];
-        return true;
-    }
-    if(cmd == "header_flip_y")
-    {
-        T[3] += T[1]*float(data.height()-1);
-        T[7] += T[5]*float(data.height()-1);
-        T[11] += T[9]*float(data.height()-1);
-        T[1] = -T[1];
-        T[5] = -T[5];
-        T[9] = -T[9];
-        return true;
-    }
-
-    if(cmd == "header_flip_z")
-    {
-        T[3] += T[2]*float(data.depth()-1);
-        T[7] += T[6]*float(data.depth()-1);
-        T[11] += T[10]*float(data.depth()-1);
-        T[2] = -T[2];
-        T[6] = -T[6];
-        T[10] = -T[10];
-        return true;
-    }
-    if(cmd == "header_swap_xy")
-    {
-        T = T*tipl::matrix<4,4>({0,1,0,0,
-                               1,0,0,0,
-                               0,0,1,0,
-                               0,0,0,1});
-        std::swap(vs[0],vs[1]);
-        return true;
-    }
-    if(cmd == "header_swap_xz")
-    {
-        T = T*tipl::matrix<4,4>({0,0,1,0,
-                               0,1,0,0,
-                               1,0,0,0,
-                               0,0,0,1});
-        std::swap(vs[0],vs[2]);
-        return true;
-    }
-    if(cmd == "header_swap_yz")
-    {
-        T = T*tipl::matrix<4,4>({1,0,0,0,
-                               0,0,1,0,
-                               0,1,0,0,
-                               0,0,0,1});
-        std::swap(vs[1],vs[2]);
-        return true;
-    }
-
-    if(cmd == "swap_xy")
-    {
-        tipl::swap_xy(data);
-        std::swap(vs[0],vs[1]);
-        return true;
-    }
-    if(cmd == "swap_xz")
-    {
-        tipl::swap_xz(data);
-        std::swap(vs[0],vs[2]);
-        return true;
-    }
-    if(cmd == "swap_yz")
-    {
-        tipl::swap_yz(data);
-        std::swap(vs[1],vs[2]);
-        return true;
-    }
-
     // need param1
     if(param1.empty())
     {
@@ -418,23 +367,20 @@ bool command(image_type& data,tipl::vector<3>& vs,tipl::matrix<4,4>& T,bool& is_
             vs = tipl::io::get_vs(U);
             return true;
         }
-        // flip in x y z
+        // flip in x y z (header_flip_* keeps world coordinates fixed and flips voxels)
         if(T[0]*U[0] < 0)
         {
             command<out,itype,image_loader>(data,vs,T,is_mni,"header_flip_x","",error_msg);
-            command<out,itype,image_loader>(data,vs,T,is_mni,"flip_x","",error_msg);
             return command<out,itype,image_loader>(data,vs,T,is_mni,cmd,param1,error_msg);
         }
         if(T[5]*U[5] < 0)
         {
             command<out,itype,image_loader>(data,vs,T,is_mni,"header_flip_y","",error_msg);
-            command<out,itype,image_loader>(data,vs,T,is_mni,"flip_y","",error_msg);
             return command<out,itype,image_loader>(data,vs,T,is_mni,cmd,param1,error_msg);
         }
         if(T[10]*U[10] < 0)
         {
             command<out,itype,image_loader>(data,vs,T,is_mni,"header_flip_z","",error_msg);
-            command<out,itype,image_loader>(data,vs,T,is_mni,"flip_z","",error_msg);
             return command<out,itype,image_loader>(data,vs,T,is_mni,cmd,param1,error_msg);
         }
         // consider voxel size
