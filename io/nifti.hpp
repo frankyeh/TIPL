@@ -128,35 +128,65 @@ inline auto get_vs(const matrix_type& R)
 }
 
 template<typename dim_type,typename pixdim_type,typename row_type>
+inline void flip_swap_header(char op,dim_type* dim,pixdim_type* pixdim,row_type* R)
+{
+    if(op < 3)
+    {
+        for(int r : {0,4,8})
+        {
+            R[r+3] += R[r+op]*float(dim[op]-1);
+            R[r+op] = -R[r+op];
+        }
+        return;
+    }
+    int a = 0,b = 1;
+    if(op == 4)
+    {
+        a = 1;
+        b = 2;
+    }
+    else if(op == 5)
+        b = 2;
+    for(int r : {0,4,8})
+        std::swap(R[r+a],R[r+b]);
+    std::swap(pixdim[a],pixdim[b]);
+    std::swap(dim[a],dim[b]);
+}
+
+template<typename dim_type,typename pixdim_type,typename row_type>
 std::vector<char> toLPS(dim_type* dim,pixdim_type* pixdim,row_type* R)
 {
     std::vector<char> seq;
-    auto swp = [&](int a,int b,char op)
+    auto apply = [&](char op)
     {
         seq.push_back(op);
-        for(int r : {0,4,8})
-            std::swap(R[r+a],R[r+b]);
-        std::swap(pixdim[a],pixdim[b]);
-        std::swap(dim[a],dim[b]);
-    };
-    auto flp = [&](int a,char op)
-    {
-        seq.push_back(op);
-        for(int r : {0,4,8})
-        {
-            R[r+3] += R[r+a]*float(dim[a]-1);
-            R[r+a] = -R[r+a];
-        }
+        flip_swap_header(op,dim,pixdim,R);
     };
 
-    if(std::fabs(R[5]) < std::fabs(R[1]) && std::fabs(R[9])  < std::fabs(R[1]))  swp(0,1,3);
-    if(std::fabs(R[6]) < std::fabs(R[2]) && std::fabs(R[10]) < std::fabs(R[2]))  swp(0,2,5);
-    if(std::fabs(R[2]) < std::fabs(R[6]) && std::fabs(R[10]) < std::fabs(R[6]))  swp(1,2,4);
+    if(std::fabs(R[5]) < std::fabs(R[1]) && std::fabs(R[9])  < std::fabs(R[1]))  apply(3);
+    if(std::fabs(R[6]) < std::fabs(R[2]) && std::fabs(R[10]) < std::fabs(R[2]))  apply(5);
+    if(std::fabs(R[2]) < std::fabs(R[6]) && std::fabs(R[10]) < std::fabs(R[6]))  apply(4);
 
-    if(R[0] > 0.0f)  flp(0,0);
-    if(R[5] > 0.0f)  flp(1,1);
-    if(R[10] < 0.0f) flp(2,2);
+    if(R[0] > 0.0f)  apply(0);
+    if(R[5] > 0.0f)  apply(1);
+    if(R[10] < 0.0f) apply(2);
     return seq;
+}
+
+template<typename matrix_type,typename vs_type>
+inline void rescale_srow_vs(matrix_type& T,const vs_type& vs)
+{
+    for(int k = 0;k < 3;++k)
+    {
+        const float n = std::hypot(T[k],T[4+k],T[8+k]);
+        if(n > 0.0f)
+        {
+            const float s = vs[k]/n;
+            T[k] *= s;
+            T[4+k] *= s;
+            T[8+k] *= s;
+        }
+    }
 }
 
 template<typename srow_type>
